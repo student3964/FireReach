@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, Fragment } from "react";
 import Head from "next/head";
 import OutreachEditor from "../components/OutreachEditor";
 import ResearchBrief from "../components/ResearchBrief";
@@ -7,26 +7,27 @@ import ResultsPanel from "../components/ResultsPanel";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-interface FormData   { company: string; icp: string; email: string; sender_name: string; sender_company: string; }
-interface Signal     { type: string; signal: string; }
-interface Company    { name: string; domain: string; description: string; signals: Signal[]; }
-interface Lead       { name: string; role: string; email: string; }
+interface FormData { company: string; icp: string; email: string; sender_name: string; sender_company: string; }
+interface Signal { type: string; signal: string; }
+interface Company { name: string; domain: string; description: string; signals: Signal[]; }
+interface Lead { name: string; role: string; email: string; }
 interface OutreachResult {
-  signals:          Signal[];
+  signals: Signal[];
   research_summary: string;
-  generated_email:  string;
-  email_subject:    string;
+  generated_email: string;
+  email_subject: string;
 }
 
 type Step = "input" | "companies" | "leads" | "researching" | "review" | "complete";
 
 export default function Home() {
+  const [showLanding, setShowLanding] = useState(true);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [step, setStep] = useState<Step>("input");
   const [icp, setIcp] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState<string | null>(null);
-  
+  const [error, setError] = useState<string | null>(null);
+
   const [companies, setCompanies] = useState<Company[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
@@ -36,7 +37,7 @@ export default function Home() {
   const [draft, setDraft] = useState<OutreachResult | null>(null);
   const [draftSubject, setDraftSubject] = useState("");
   const [draftBody, setDraftBody] = useState("");
-  const [emailStatus, setEmailStatus] = useState<{status: string, message: string} | null>(null);
+  const [emailStatus, setEmailStatus] = useState<{ status: string, message: string } | null>(null);
 
   const findCompanies = async (icpVal: string) => {
     setLoading(true);
@@ -105,9 +106,9 @@ export default function Home() {
 
     try {
       const res = await fetch(`${API_URL}/draft-outreach`, {
-        method:  "POST",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify(data),
+        body: JSON.stringify(data),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -130,12 +131,12 @@ export default function Home() {
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/send-outreach`, {
-        method:  "POST",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({
+        body: JSON.stringify({
           to_email: selectedLead?.email,
-          subject:  draftSubject,
-          body:     draftBody,
+          subject: draftSubject,
+          body: draftBody,
         }),
       });
       const result = await res.json();
@@ -155,165 +156,191 @@ export default function Home() {
         <meta name="description" content="Agentic AI outreach engine." />
       </Head>
 
-      <div className="page" data-theme={theme}>
+      <div className={`page ${showLanding ? 'landing-mode' : ''}`} data-theme={theme}>
         <div className="bg-grid" aria-hidden />
+        <div className="bg-glow" aria-hidden />
 
-        <header className="header">
-          <div className="logo">
-            <span className="logo-fire">🔥</span>
-            <span className="logo-text">FireReach</span>
-            <span className="logo-badge">COMMAND CENTER</span>
-          </div>
-          <div className="header-right">
-            <button className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-            </button>
-            <div className="status-pill"><span className="dot" />SYSTEM ACTIVE</div>
-          </div>
-        </header>
-
-        <main className={`grid ${step === "review" ? "grid-full" : ""}`}>
-          <aside className={step === "review" ? "aside-hidden" : ""}>
-            {step === "input" && (
-              <div className="card glass">
-                <div className="card-header">
-                  <div className="tag">PHASE 01</div>
-                  <h2>Intelligence Input</h2>
-                </div>
-                <div className="field">
-                  <label><span className="ltag">ICP</span>Target Strategy / Profile</label>
-                  <textarea 
-                    value={icp} 
-                    onChange={(e) => setIcp(e.target.value)}
-                    placeholder="e.g. Series B fintech startups in the US hiring security engineers."
-                    rows={4} 
-                  />
-                </div>
-                <button 
-                  className="btn" 
-                  disabled={loading || !icp} 
-                  onClick={() => findCompanies(icp)}
-                >
-                  {loading ? <span className="spinner" /> : "Discover Targets →"}
+        {showLanding ? (
+          <div className="hero-section">
+            <div className="hero-content glass">
+              <div className="hero-badge">V1.0 LIVE</div>
+              <h1>Precision Outreach <br /><span className="accent">Autonomous Agent</span></h1>
+              <p>Research companies via live signals, extract verified decision makers, and orchestrate hyper-personalised outreach in minutes.</p>
+              <div className="hero-actions">
+                <button className="btn btn-hero" onClick={() => setShowLanding(false)}>
+                  Launch Command Center →
                 </button>
-              </div>
-            )}
-
-            {(step === "companies" || step === "leads" || step === "researching") && (
-              <div className="mini-card glass pulse-card">
-                <div className="card-header">
-                  <div className="tag">AGENT STATUS</div>
-                  <h3>
-                    {step === "researching" ? "Analysing account..." : "Discovery Active..."}
-                  </h3>
+                <div className="hero-stats">
+                  <div className="stat"><span>85%</span> Reponse Lift</div>
+                  <div className="stat"><span>100+</span> Signals Verified</div>
                 </div>
-                <div className="mini-info">
-                  Search depth: <strong>High</strong><br/>
-                  Target: <strong>{selectedCompany?.name || "Pending..."}</strong>
-                </div>
-                <button className="btn-outline" onClick={() => setStep("input")}>← Cancel Mission</button>
               </div>
-            )}
-          </aside>
-
-          <div className="results">
-            {/* Top Pipeline Tracker */}
-            <div className="top-pipeline glass">
-              {[
-                {id: 'input', label: 'Discovery', step: 'input'},
-                {id: 'leads', label: 'Identification', step: 'leads'},
-                {id: 'researching', label: 'Research', step: 'researching'},
-                {id: 'review', label: 'Review', step: 'review'},
-                {id: 'complete', label: 'Delivery', step: 'complete'},
-              ].map((s, i, arr) => {
-                const isActive = step === s.id;
-                const isPast = arr.findIndex(x => x.id === step) > i;
-                return (
-                  <React.Fragment key={s.id}>
-                    <div className={`pipeline-node ${isActive ? 'active' : ''} ${isPast ? 'past' : ''}`}>
-                      <div className="node-icon">
-                        {isPast ? '✓' : i+1}
-                        {isActive && loading && <div className="buffering-ring" />}
-                      </div>
-                      <div className="node-label">{s.label}</div>
-                    </div>
-                    {i < arr.length - 1 && <div className={`pipeline-divider ${isPast ? 'past' : ''}`} />}
-                  </React.Fragment>
-                );
-              })}
             </div>
-
-            {step !== "review" && (
-              <div className="results-header">
-                <span className="results-label">
-                  {step === "companies" ? "01 DISCOVERY RESULTS" : 
-                   step === "leads" ? `02 LEADS AT ${selectedCompany?.name.toUpperCase()}` : 
-                   step === "researching" ? "AGENT RESEARCHING..." : "COMMAND OUTPUT"}
-                </span>
-              </div>
-            )}
-
-            {(step === "companies" || step === "leads" || step === "researching") ? (
-              <DiscoveryWizard 
-                step={step === "researching" ? "leads" : step as any}
-                companies={companies}
-                leads={leads}
-                loading={loading}
-                error={error}
-                icp={icp}
-                onCompanySelect={findLeads}
-                onLeadSelect={handleLeadSelect}
-              />
-            ) : step === "review" ? (
-              <div className="review-layout">
-                <div className="review-left">
-                  <ResearchBrief 
-                    company={selectedCompany?.name || ""}
-                    signals={draft?.signals || []}
-                    researchSummary={draft?.research_summary || ""}
-                  />
-                </div>
-                <div className="review-right">
-                  <OutreachEditor 
-                    subject={draftSubject}
-                    body={draftBody}
-                    onSubjectChange={setDraftSubject}
-                    onBodyChange={setDraftBody}
-                    onSend={handleFinalSend}
-                    loading={loading}
-                  />
-                </div>
-              </div>
-            ) : step === "complete" ? (
-              <div className="complete-view">
-                <div className={`mission-display glass ${emailStatus?.status}`}>
-                  <div className="mission-circle">
-                    {emailStatus?.status === 'sent' ? '✓' : '!'}
-                  </div>
-                  <div className="mission-text">
-                    <div className="mission-title">Mission {emailStatus?.status === 'sent' ? 'Successful' : 'Failed'}</div>
-                    <div className="mission-desc">{emailStatus?.message}</div>
-                  </div>
-                  
-                  {emailStatus?.status === 'failed' && (
-                    <div className="trouble-tip glass">
-                      <strong>Deployment Error Checklist:</strong>
-                      <ul>
-                        <li>Verify <strong>Google App Password</strong> (Not standard password)</li>
-                        <li>Check if <strong>2FA</strong> is enabled on your Gmail account</li>
-                        <li>Ensure <strong>SMTP_SERVER</strong> is set to <code>smtp.gmail.com</code></li>
-                      </ul>
-                    </div>
-                  )}
-
-                  <button className="btn" style={{marginTop:"48px", width:"100%"}} onClick={() => setStep("input")}>Return to Command →</button>
-                </div>
-              </div>
-            ) : (
-              <ResultsPanel data={null} loading={loading} error={error} />
-            )}
+            <div className="hero-visual">
+              <div className="visual-orb orb-1" />
+              <div className="visual-orb orb-2" />
+            </div>
           </div>
-        </main>
+        ) : (
+          <>
+            <header className="header">
+              <div className="logo" onClick={() => setShowLanding(true)} style={{ cursor: 'pointer' }}>
+                <span className="logo-fire">🔥</span>
+                <span className="logo-text">FireReach</span>
+                <span className="logo-badge">COMMAND CENTER</span>
+              </div>
+              <div className="header-right">
+                <button className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                  {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+                </button>
+                <div className="status-pill"><span className="dot" />SYSTEM ACTIVE</div>
+              </div>
+            </header>
+
+            <main className={`grid ${step === "review" ? "grid-full" : ""}`}>
+              <aside className={step === "review" ? "aside-hidden" : ""}>
+                {step === "input" && (
+                  <div className="card glass">
+                    <div className="card-header">
+                      <div className="tag">PHASE 01</div>
+                      <h2>Intelligence Input</h2>
+                    </div>
+                    <div className="field">
+                      <label><span className="ltag">ICP</span>Target Strategy / Profile</label>
+                      <textarea
+                        value={icp}
+                        onChange={(e) => setIcp(e.target.value)}
+                        placeholder="e.g. Series B fintech startups in the US hiring security engineers."
+                        rows={4}
+                      />
+                    </div>
+                    <button
+                      className="btn"
+                      disabled={loading || !icp}
+                      onClick={() => findCompanies(icp)}
+                    >
+                      {loading ? <span className="spinner" /> : "Discover Targets →"}
+                    </button>
+                  </div>
+                )}
+
+                {(step === "companies" || step === "leads" || step === "researching") && (
+                  <div className="mini-card glass pulse-card">
+                    <div className="card-header">
+                      <div className="tag">AGENT STATUS</div>
+                      <h3>
+                        {step === "researching" ? "Analysing account..." : "Discovery Active..."}
+                      </h3>
+                    </div>
+                    <div className="mini-info">
+                      Search depth: <strong>High</strong><br />
+                      Target: <strong>{selectedCompany?.name || "Pending..."}</strong>
+                    </div>
+                    <button className="btn-outline" onClick={() => setStep("input")}>← Cancel Mission</button>
+                  </div>
+                )}
+              </aside>
+
+              <div className="results">
+                {/* Top Pipeline Tracker */}
+                <div className="top-pipeline glass">
+                  {[
+                    { id: 'input', label: 'Discovery', step: 'input' },
+                    { id: 'leads', label: 'Identification', step: 'leads' },
+                    { id: 'researching', label: 'Research', step: 'researching' },
+                    { id: 'review', label: 'Review', step: 'review' },
+                    { id: 'complete', label: 'Delivery', step: 'complete' },
+                  ].map((s, i, arr) => {
+                    const isActive = step === s.id;
+                    const isPast = arr.findIndex(x => x.id === step) > i;
+                    return (
+                      <React.Fragment key={s.id}>
+                        <div className={`pipeline-node ${isActive ? "active" : ""} ${isPast ? "past" : ""}`}>
+                          <div className="node-icon">
+                            {isPast ? '✓' : i + 1}
+                            {isActive && loading && <div className="buffering-ring" />}
+                          </div>
+                          <div className="node-label">{s.label}</div>
+                        </div>
+                        {i < arr.length - 1 && <div className={`pipeline-divider ${isPast ? 'past' : ''}`} />}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
+                {step !== "review" && (
+                  <div className="results-header">
+                    <span className="results-label">
+                      {step === "companies" ? "01 DISCOVERY RESULTS" :
+                        step === "leads" ? `02 LEADS AT ${selectedCompany?.name.toUpperCase()}` :
+                          step === "researching" ? "AGENT RESEARCHING..." : "COMMAND OUTPUT"}
+                    </span>
+                  </div>
+                )}
+
+                {(step === "companies" || step === "leads" || step === "researching") ? (
+                  <DiscoveryWizard
+                    step={step === "researching" ? "leads" : step as any}
+                    companies={companies}
+                    leads={leads}
+                    loading={loading}
+                    error={error}
+                    icp={icp}
+                    onCompanySelect={findLeads}
+                    onLeadSelect={handleLeadSelect}
+                  />
+                ) : step === "review" ? (
+                  <div className="review-layout">
+                    <div className="review-left">
+                      <ResearchBrief
+                        company={selectedCompany?.name || ""}
+                        signals={draft?.signals || []}
+                        researchSummary={draft?.research_summary || ""}
+                      />
+                    </div>
+                    <div className="review-right">
+                      <OutreachEditor
+                        subject={draftSubject}
+                        body={draftBody}
+                        onSubjectChange={setDraftSubject}
+                        onBodyChange={setDraftBody}
+                        onSend={handleFinalSend}
+                        loading={loading}
+                      />
+                    </div>
+                  </div>
+                ) : step === "complete" ? (
+                  <div className="complete-view">
+                    <div className={`mission-display glass ${emailStatus?.status}`}>
+                      <div className="mission-circle">
+                        {emailStatus?.status === 'sent' ? '✓' : '!'}
+                      </div>
+                      <div className="mission-text">
+                        <div className="mission-title">Mission {emailStatus?.status === 'sent' ? 'Successful' : 'Failed'}</div>
+                        <div className="mission-desc">{emailStatus?.message}</div>
+                      </div>
+
+                      {emailStatus?.status === 'failed' && (
+                        <div className="trouble-tip glass">
+                          <strong>Deployment Error Checklist:</strong>
+                          <ul>
+                            <li>Verify <strong>Google App Password</strong> (Not standard password)</li>
+                            <li>Check if <strong>2FA</strong> is enabled on your Gmail account</li>
+                            <li>Ensure <strong>SMTP_SERVER</strong> is set to <code>smtp.gmail.com</code></li>
+                          </ul>
+                        </div>
+                      )}
+
+                      <button className="btn" style={{ marginTop: "48px", width: "100%" }} onClick={() => setStep("input")}>Return to Command →</button>
+                    </div>
+                  </div>
+                ) : (
+                  <ResultsPanel data={null} loading={loading} error={error} />
+                )}
+              </div>
+            </main>
+          </>
+        )}
       </div>
 
       <style jsx>{`
@@ -337,7 +364,7 @@ export default function Home() {
         @keyframes pulseBorder { from { border-color: var(--border); } to { border-color: var(--accent); } }
       `}</style>
 
-      <style jsx global>{`
+        <style jsx global>{`
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
@@ -426,9 +453,40 @@ export default function Home() {
         .trouble-tip li { margin-bottom: 8px; }
         .trouble-tip code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); color: var(--accent-blue); }
       `}</style>
-      <style jsx>{`
+        <style jsx>{`
+        .page { max-width:1280px; margin:0 auto; padding:0 24px 80px; position: relative; z-index: 1; min-height: 100vh; }
+        .page.landing-mode { padding: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        
+        .bg-grid { position:fixed; inset:0; background-image:linear-gradient(rgba(199,125,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(199,125,255,.015) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; z-index:0; }
+        .bg-glow { position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #0a0c1a 0%, #030407 100%); z-index: -1; }
+        
+        /* Hero Section */
+        .hero-section { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 1200px; padding: 40px; z-index: 10; gap: 80px; }
+        .hero-content { padding: 60px; border-radius: 40px; max-width: 650px; text-align: left; animation: fadeIn 1s ease both; }
+        .hero-badge { display: inline-block; background: rgba(199,125,255,0.1); border: 1px solid var(--accent); color: var(--accent); padding: 4px 12px; border-radius: 100px; font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 24px; animation: fadeInDown 0.8s ease backwards; }
+        .hero-section h1 { font-size: 64px; margin-bottom: 24px; animation: fadeInUp 0.8s ease 0.2s backwards; }
+        .hero-section p { font-size: 18px; line-height: 1.6; color: var(--text-dim); margin-bottom: 40px; animation: fadeInUp 0.8s ease 0.4s backwards; }
+        
+        .hero-actions { display: flex; align-items: center; gap: 32px; animation: fadeInUp 0.8s ease 0.6s backwards; }
+        .btn-hero { padding: 0 40px; font-size: 16px; height: 56px; border-radius: 20px; width: auto !important; }
+        
+        .hero-stats { display: flex; gap: 24px; }
+        .stat { color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; display: flex; flex-direction: column; }
+        .stat span { color: var(--text); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+        
+        /* Cosmic Visuals */
+        .hero-visual { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+        .visual-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; animation: float 20s infinite alternate; }
+        .orb-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -100px; }
+        .orb-2 { width: 500px; height: 500px; background: var(--accent-blue); bottom: -150px; left: -100px; animation-delay: -5s; }
+        
+        @keyframes float { 0% { transform: translate(0, 0); } 100% { transform: translate(50px, 100px); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
+        <style jsx>{`
         .page { max-width:1280px; margin:0 auto; padding:0 24px 80px; }
-        .bg-grid { position:fixed; inset:0; background-image:linear-gradient(rgba(199,125,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(199,125,255,.02) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; z-index:0; }
+        .bg-grid { position:fixed; inset:0; background-image:linear-gradient(rgba(199,125,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(199,125,255,.015) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; z-index:0; }
         .header { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; padding:24px 0 32px; border-bottom:1px solid var(--border); margin-bottom:48px; }
         .logo { display:flex; align-items:center; gap:10px; }
         .logo-fire { font-size:22px; filter: hue-rotate(240deg) brightness(1.2); }
@@ -455,6 +513,6 @@ export default function Home() {
         .results-label { font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.2em; color:var(--text-muted); }
         @media(max-width:900px) { .grid { grid-template-columns:1fr; } h1 { font-size:36px; } }
       `}</style>
-    </>
-  );
+      </>
+      );
 }
